@@ -1,54 +1,24 @@
 {
-  "name": "rolling-blackouts-app",
-  "version": "0.1.0",
+  "name": "grid-rolling-blackouts",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "next build",
     "dev": "next dev",
-    "lint": "next lint",
+    "build": "next build",
     "start": "next start"
   },
   "dependencies": {
-    "@formkit/auto-animate": "^1.0.0-beta.5",
-    "@tanstack/react-query": "^4.16.0",
-    "@trpc/client": "^10.0.0",
-    "@trpc/next": "^10.0.0",
-    "@trpc/react-query": "^10.0.0",
-    "@trpc/server": "^10.0.0",
-    "axios": "^1.2.2",
-    "dotenv": "^17.2.2",
-    "eslint-plugin-import": "^2.26.0",
-    "framer-motion": "^12.23.12",
-    "json5": "^2.2.3",
     "next": "^15.5.3",
-    "next-pwa": "^5.6.0",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "superjson": "1.9.1",
-    "tsconfig-paths": "^4.1.1",
-    "zod": "^3.18.0"
-  },
-  "overrides": {
-    "json5": "^2.2.3"
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "lucide-react": "^0.468.0"
   },
   "devDependencies": {
-    "@types/node": "^18.0.0",
-    "@types/prettier": "^2.7.2",
-    "@types/react": "^18.0.14",
-    "@types/react-dom": "^18.0.5",
-    "@typescript-eslint/eslint-plugin": "^5.33.0",
-    "@typescript-eslint/parser": "^5.33.0",
-    "autoprefixer": "^10.4.7",
-    "eslint": "^8.26.0",
-    "eslint-config-next": "^13.1.1",
-    "postcss": "^8.4.14",
-    "postcss-nesting": "^13.0.2",
-    "prettier": "^2.8.1",
-    "prettier-plugin-tailwindcss": "^0.2.1",
-    "tailwindcss": "^3.2.0",
-    "typescript": "^4.8.4"
-  },
-  "ct3aMetadata": {
-    "initVersion": "6.12.0"
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "eslint": "^9.17.0",
+    "eslint-config-next": "^15.5.3",
+    "typescript": "^5.7.2"
   }
 }
