@@ -5,12 +5,12 @@
     --surface: oklch(100% 0 0);
     --surface-2: oklch(96.3% 0.006 285);
     --text: oklch(22.2% 0.025 278);
-    --muted: oklch(60.5% 0.025 282);
+    --muted: oklch(50% 0.025 282);
     --line: oklch(93.5% 0.008 285);
     --accent: oklch(53.5% 0.205 283);
     --accent-strong: oklch(49.5% 0.215 282);
     --shadow: 0 16px 44px rgba(24, 28, 55, 0.07);
-    --green: oklch(62.5% 0.17 158);
+    --green: oklch(0.508 0.105 165.61);
 }
 
 html[data-theme="dark"] {
@@ -24,7 +24,7 @@ html[data-theme="dark"] {
     --accent: oklch(68% 0.17 285);
     --accent-strong: oklch(73% 0.16 285);
     --shadow: 0 16px 44px rgba(0, 0, 0, 0.18);
-    --green: oklch(79% 0.16 160);
+    --green: oklch(0.845 0.13 164.98);
 }
 * {
     box-sizing: border-box;
@@ -249,6 +249,7 @@ p {
     letter-spacing: -0.7px;
     margin: 7px 0 0;
 }
+/* Shared button styles */
 .primary-button,
 .secondary-button {
     display: flex;
@@ -257,17 +258,32 @@ p {
     gap: 8px;
     border: 0;
     border-radius: 9px;
-    background: var(--accent);
-    color: white;
     padding: 11px 15px;
     font-size: 12px;
     font-weight: 600;
     transition: 0.2s;
 }
-.primary-button:hover,
+
+/* Primary button */
+.primary-button {
+    background: #4935a8;
+    color: #ffffff;
+}
+
+.primary-button:hover {
+    background: #382783;
+    color: #ffffff;
+}
+
+/* Secondary button */
+.secondary-button {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
 .secondary-button:hover {
     background: var(--accent-strong);
-    transform: translateY(-1px);
+    color: #ffffff;
 }
 .empty-state {
     background: var(--surface);
@@ -299,10 +315,42 @@ p {
     line-height: 1.6;
     margin: 0 auto 18px;
 }
+/* Shared button styles */
+.primary-button,
+.secondary-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 15px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+/* Primary button */
+.primary-button {
+    background: #4935a8;
+    color: #ffffff;
+}
+
+/* Secondary button */
 .secondary-button {
     margin: auto;
     background: var(--surface-2);
     color: var(--text);
+}
+
+.primary-button:hover {
+    background: #382783;
+    color: #ffffff;
+}
+
+.secondary-button:hover {
+    background: var(--accent-strong);
+    color: #ffffff;
 }
 .secondary-button:hover {
     color: white;
@@ -330,6 +378,26 @@ p {
     border-color: var(--accent);
     color: white;
 }
+
+.area-tab-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.area-tab-select:focus-visible,
+.tab-remove:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+
 .tab-remove {
     display: inline-flex;
     align-items: center;
@@ -1156,10 +1224,15 @@ p {
     font:
         600 9px "DM Mono",
         monospace;
-    color: #dc424b;
-    background: color-mix(in srgb, #dc424b 10%, var(--surface));
+    color: #B91C1C;
+    background: #FEF2F2;
     padding: 5px 7px;
     border-radius: 5px;
+}
+
+html[data-theme="dark"] .timeline-stage {
+    color: #FCA5A5;
+    background: #7F1D1D;
 }
 @media (max-width: 700px) {
     .week-section {

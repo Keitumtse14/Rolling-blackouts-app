@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -14,6 +15,16 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+
+import { APP_LOCALE, APP_TIME_ZONE } from "@/lib/datetime/config";
+import {
+  addCalendarDays,
+  createAppInstant,
+  getAppToday,
+  getDateKey,
+} from "@/lib/datetime/calendar";
+import { formatClock } from "@/lib/datetime/format";
+import { parseInstant } from "@/lib/datetime/parse";
 
 type Area = { id: string; name: string; region?: string };
 type Event = { start: string; end: string; stage: number };
@@ -48,36 +59,89 @@ function buildEvents(area: Area): Event[] {
     0,
     SAMPLE_AREAS.findIndex((item) => item.id === area.id),
   );
+
   const result: Event[] = [];
+  const today = getAppToday();
+  const hours = [5, 13, 21];
+
   for (let offset = 0; offset < 14; offset += 1) {
     if ((offset + index) % 3 === 1) continue;
-    const start = new Date();
-    start.setDate(start.getDate() + offset);
-    start.setHours([5, 13, 21][(offset + index) % 3], 0, 0, 0);
-    const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+
+    const date = addCalendarDays(today, offset);
+    const start = createAppInstant(
+      date,
+      hours[(offset + index) % hours.length]!,
+    );
+    const end = start.add({ hours: 2 });
+
     result.push({
-      start: start.toISOString(),
-      end: end.toISOString(),
+      start: start.toString(),
+      end: end.toString(),
       stage: 6,
     });
   }
+
   return result;
 }
 
-const dateKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const time = (value: string) =>
-  new Date(value).toLocaleTimeString("en-ZA", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-const fullDate = (value: string) =>
-  new Date(value).toLocaleDateString("en-ZA", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+function toDisplayDate(date: ReturnType<typeof getAppToday>): Date {
+  const instant = date
+    .toZonedDateTime({
+      timeZone: APP_TIME_ZONE,
+      plainTime: { hour: 12 },
+    })
+    .toInstant();
+
+  return new Date(Number(instant.epochMilliseconds));
+}
+
+const fullDateFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: APP_TIME_ZONE,
+});
+
+const weekDateFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  day: "numeric",
+  month: "short",
+  timeZone: APP_TIME_ZONE,
+});
+
+const weekEndFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: APP_TIME_ZONE,
+});
+
+const weekdayFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  weekday: "short",
+  timeZone: APP_TIME_ZONE,
+});
+
+const shortWeekdayFormatter = new Intl.DateTimeFormat(APP_LOCALE, {
+  weekday: "short",
+  timeZone: APP_TIME_ZONE,
+});
+
+function formatFullDate(value: string): string {
+  const instant = parseInstant(value);
+  if (!instant) return "—";
+
+  return fullDateFormatter.format(
+    new Date(Number(instant.epochMilliseconds)),
+  );
+}
+
+function formatEventWeekday(value: string): string {
+  const instant = parseInstant(value);
+  if (!instant) return "—";
+
+  return shortWeekdayFormatter.format(
+    new Date(Number(instant.epochMilliseconds)),
+  );
+}
 
 export default function AreaDetail() {
   const params = useParams<{ id: string }>();
@@ -89,13 +153,16 @@ export default function AreaDetail() {
     const savedTheme = localStorage.getItem("grid-theme") === "dark";
     setDark(savedTheme);
     document.documentElement.dataset.theme = savedTheme ? "dark" : "light";
+
     const savedAreas = localStorage.getItem("grid-areas");
     let areas: Area[] = [];
+
     try {
       areas = savedAreas ? JSON.parse(savedAreas) : [];
     } catch {
       areas = [];
     }
+
     setArea(
       areas.find((item) => item.id === params.id) ??
         SAMPLE_AREAS.find((item) => item.id === params.id) ??
@@ -103,31 +170,46 @@ export default function AreaDetail() {
     );
   }, [params.id]);
 
-  const events = useMemo(() => (area ? buildEvents(area) : []), [area]);
-  const weekStart = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() + weekOffset * 7);
-    date.setHours(0, 0, 0, 0);
-    return date;
-  }, [weekOffset]);
+  const events = useMemo(
+    () => (area ? buildEvents(area) : []),
+    [area],
+  );
+
+  const weekStart = useMemo(
+    () => addCalendarDays(getAppToday(), weekOffset * 7),
+    [weekOffset],
+  );
+
   const days = useMemo(
     () =>
-      Array.from({ length: 7 }, (_, index) => {
-        const date = new Date(weekStart);
-        date.setDate(date.getDate() + index);
-        return date;
-      }),
+      Array.from({ length: 7 }, (_, index) =>
+        addCalendarDays(weekStart, index),
+      ),
     [weekStart],
   );
+
+  const weekEnd = addCalendarDays(weekStart, 7);
+
   const visibleEvents = events.filter((event) => {
-    const date = new Date(event.start);
+    const instant = parseInstant(event.start);
+    if (!instant) return false;
+
+    const eventDate = instant
+      .toZonedDateTimeISO(APP_TIME_ZONE)
+      .toPlainDate();
+
+    const eventKey = getDateKey(eventDate);
+
     return (
-      date >= weekStart && date < new Date(weekStart.getTime() + 7 * 86400000)
+      eventKey >= getDateKey(weekStart) &&
+      eventKey < getDateKey(weekEnd)
     );
   });
-  const nextEvent = events.find(
-    (event) => new Date(event.end).getTime() > Date.now(),
-  );
+
+  const nextEvent = events.find((event) => {
+    const end = parseInstant(event.end);
+    return end !== null && Number(end.epochMilliseconds) > Date.now();
+  });
 
   function toggleTheme() {
     setDark((current) => {
@@ -190,6 +272,7 @@ export default function AreaDetail() {
           <ArrowLeft size={15} /> All tracked areas
         </Link>
       </div>
+
       <section className="detail-hero">
         <div className="eyebrow">
           <span className="eyebrow-line" /> AREA SCHEDULE · SAMPLE DATA
@@ -211,14 +294,17 @@ export default function AreaDetail() {
             <CalendarDays size={14} /> NEXT SAMPLE OUTAGE
           </div>
           <strong>
-            {nextEvent ? fullDate(nextEvent.start) : "No upcoming outage"}
+            {nextEvent
+              ? formatFullDate(nextEvent.start)
+              : "No upcoming outage"}
           </strong>
           <span>
             {nextEvent
-              ? `${time(nextEvent.start)} – ${time(nextEvent.end)}`
+              ? `${formatClock(nextEvent.start)} – ${formatClock(nextEvent.end)}`
               : "No event in this sample period"}
           </span>
         </article>
+
         <article className="detail-summary-card">
           <div className="mini-label">
             <Activity size={14} /> SAMPLE STAGE
@@ -226,6 +312,7 @@ export default function AreaDetail() {
           <strong>Stage 6 · Critical</strong>
           <span>Demo severity indicator only</span>
         </article>
+
         <article className="detail-summary-card">
           <div className="mini-label">
             <Clock3 size={14} /> OUTAGES IN VIEW
@@ -244,6 +331,7 @@ export default function AreaDetail() {
             <h2>Your outage calendar</h2>
             <p>Browse the sample windows planned for this area.</p>
           </div>
+
           <div className="week-controls">
             <button
               type="button"
@@ -262,42 +350,50 @@ export default function AreaDetail() {
             </button>
           </div>
         </div>
+
         <div className="detail-week-label">
-          {days[0].toLocaleDateString("en-ZA", {
-            day: "numeric",
-            month: "short",
-          })}{" "}
-          –{" "}
-          {days[6].toLocaleDateString("en-ZA", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
+          {weekDateFormatter.format(toDisplayDate(days[0]!))} –{" "}
+          {weekEndFormatter.format(toDisplayDate(days[6]!))}
         </div>
+
         <div className="detail-calendar">
           {days.map((day) => {
-            const dayEvents = visibleEvents.filter(
-              (event) => dateKey(new Date(event.start)) === dateKey(day),
-            );
-            const isToday = dateKey(day) === dateKey(new Date());
+            const dayKey = getDateKey(day);
+
+            const dayEvents = visibleEvents.filter((event) => {
+              const instant = parseInstant(event.start);
+              if (!instant) return false;
+
+              const eventDate = instant
+                .toZonedDateTimeISO(APP_TIME_ZONE)
+                .toPlainDate();
+
+              return getDateKey(eventDate) === dayKey;
+            });
+
+            const isToday = dayKey === getDateKey(getAppToday());
+
             return (
               <article
                 className={`detail-day ${isToday ? "today" : ""}`}
-                key={dateKey(day)}
+                key={dayKey}
               >
                 <div className="detail-day-heading">
                   <span>
-                    {day.toLocaleDateString("en-ZA", { weekday: "short" })}
+                    {weekdayFormatter
+                      .format(toDisplayDate(day))
+                      .toUpperCase()}
                   </span>
-                  <strong>{day.getDate()}</strong>
+                  <strong>{day.day}</strong>
                 </div>
+
                 {dayEvents.length ? (
                   <div className="detail-day-events">
                     {dayEvents.map((event) => (
                       <div className="detail-calendar-event" key={event.start}>
                         <span className="event-dot" />
-                        <strong>{time(event.start)}</strong>
-                        <small>{time(event.end)}</small>
+                        <strong>{formatClock(event.start)}</strong>
+                        <small>{formatClock(event.end)}</small>
                       </div>
                     ))}
                   </div>
@@ -310,6 +406,7 @@ export default function AreaDetail() {
             );
           })}
         </div>
+
         <div className="detail-timeline-heading">
           <div>
             <div className="mini-label">SCHEDULE BREAKDOWN</div>
@@ -317,32 +414,38 @@ export default function AreaDetail() {
           </div>
           <span>{visibleEvents.length} events</span>
         </div>
+
         {visibleEvents.length ? (
           <div className="detail-event-list">
             {visibleEvents.map((event) => (
               <article className="detail-event-row" key={event.start}>
                 <div className="detail-event-date">
-                  <strong>
-                    {new Date(event.start).toLocaleDateString("en-ZA", {
-                      weekday: "short",
-                    })}
-                  </strong>
+                  <strong>{formatEventWeekday(event.start)}</strong>
                   <span>
-                    {new Date(event.start).toLocaleDateString("en-ZA", {
-                      day: "numeric",
-                      month: "short",
-                    })}
+                    {(() => {
+                      const instant = parseInstant(event.start);
+                      if (!instant) return "—";
+
+                      const date = instant
+                        .toZonedDateTimeISO(APP_TIME_ZONE)
+                        .toPlainDate();
+
+                      return weekDateFormatter.format(toDisplayDate(date));
+                    })()}
                   </span>
                 </div>
+
                 <div className="detail-event-marker">
                   <i />
                 </div>
+
                 <div className="detail-event-info">
                   <strong>
-                    {time(event.start)} – {time(event.end)}
+                    {formatClock(event.start)} – {formatClock(event.end)}
                   </strong>
                   <span>Two-hour illustrative outage window</span>
                 </div>
+
                 <span className="timeline-stage">STAGE {event.stage}</span>
               </article>
             ))}
@@ -350,11 +453,13 @@ export default function AreaDetail() {
         ) : (
           <p className="detail-empty">No sample outages in this week.</p>
         )}
+
         <div className="detail-disclaimer">
           Demo schedule only. These dates, times and stages are fictional and
           are not actual Eskom outage notices.
         </div>
       </section>
+
       <footer className="footer">
         <span className="footer-brand">
           GRID<span className="brand-dot">.</span>

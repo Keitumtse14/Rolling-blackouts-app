@@ -1,4 +1,5 @@
 "use client";
+
 import { ArrowLeft, Bell, LocateFixed, Moon, Sun, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
