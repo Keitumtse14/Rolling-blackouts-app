@@ -41,13 +41,15 @@ export function mockSchedule(area: Area): Schedule {
   const today = getAppToday();
 
   for (let day = 0; day < 7; day++) {
-    if ((day + areaIndex) % 3 === 1) continue;
+    const scheduleDay = day + areaIndex;
+
+    if (scheduleDay % 3 === 1) continue;
 
     const date = addCalendarDays(today, day);
 
     const start = createAppInstant(
       date,
-      hours[(day + areaIndex) % hours.length]!,
+      hours[scheduleDay % hours.length]!,
     );
 
     const end = start.add({ hours: 2 });
@@ -58,7 +60,15 @@ export function mockSchedule(area: Area): Schedule {
       note: `Stage ${mockStatus.stage} · ${area.name} demo schedule`,
     });
 
-    if ((day + areaIndex) % 4 === 0) {
+    const createsSecondaryEvent = scheduleDay % 4 === 0;
+
+    // A 21:00 event shifted by eight hours lands at
+    // 05:00 the following day. Avoid generating that
+    // event when the following day already has a 05:00
+    // primary event.
+    const createsNextDayCollision = scheduleDay % 12 === 8;
+
+    if (createsSecondaryEvent && !createsNextDayCollision) {
       const second = start.add({ hours: 8 });
       const secondEnd = second.add({ hours: 2 });
 
