@@ -9,6 +9,8 @@
  * or timezone, such as Z or +02:00.
  */
 
+import { Temporal } from "@js-temporal/polyfill";
+
 /**
  * Parses an ISO timestamp into a Temporal.Instant.
  *

@@ -7,6 +7,7 @@
  * machine's local timezone.
  */
 
+import { Temporal } from "@js-temporal/polyfill";
 import { APP_TIME_ZONE } from "./config";
 
 /**
