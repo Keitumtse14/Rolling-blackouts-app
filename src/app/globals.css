@@ -374,6 +374,9 @@ p {
     font-size: 11px;
 }
 .area-tab.active {
+    html[data-theme="dark"] .area-tab.active {
+        color: var(--surface);
+    }
     background: var(--accent);
     border-color: var(--accent);
     color: white;
